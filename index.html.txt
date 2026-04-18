@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Delmar Studio AI System</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
+</head>
+
+<body style="background:#000;color:white;text-align:center;font-family:sans-serif">
+
+<h2>🔥 DELMAR FINAL BOSS STENCIL</h2>
+
+<input type="file" id="upload"><br><br>
+
+<button onclick="runFullAI()">🧠 FULL AI STENCIL</button>
+<button onclick="faceMap()">🎯 FACE MAP MODE</button>
+<button onclick="shadeLayer()">🎨 SHADE LAYER</button>
+<button onclick="thermalMode()">🖨️ THERMAL MODE</button>
+
+<br><br>
+
+<canvas id="canvas"></canvas>
+
+<script src="app.js"></script>
+
+</body>
+</html>

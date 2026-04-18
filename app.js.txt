@@ -1,0 +1,140 @@
+let img = new Image();
+let canvas = document.getElementById("canvas");
+let ctx = canvas.getContext("2d");
+
+// ---------------- LOAD IMAGE ----------------
+document.getElementById("upload").onchange = function(e){
+  let reader = new FileReader();
+  reader.onload = function(event){
+    img.onload = function(){
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx.drawImage(img,0,0);
+    }
+    img.src = event.target.result;
+  }
+  reader.readAsDataURL(e.target.files[0]);
+};
+
+// ---------------- AI MODELS ----------------
+const seg = new SelfieSegmentation({
+  locateFile: (f)=>`https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${f}`
+});
+
+seg.setOptions({modelSelection:1});
+
+let mask = null;
+
+seg.onResults((res)=>{
+  mask = res.segmentationMask;
+});
+
+// ---------------- RUN SEGMENTATION ----------------
+async function runSeg(){
+  return new Promise(resolve=>{
+    let temp = document.createElement("canvas");
+    temp.width = canvas.width;
+    temp.height = canvas.height;
+    temp.getContext("2d").drawImage(canvas,0,0);
+
+    seg.send({image: temp});
+    setTimeout(resolve,600);
+  });
+}
+
+// ---------------- CORE BOSS AI ----------------
+async function runFullAI(){
+
+  await runSeg();
+
+  let imgData = ctx.getImageData(0,0,canvas.width,canvas.height);
+  let data = imgData.data;
+
+  let mCanvas = document.createElement("canvas");
+  mCanvas.width = canvas.width;
+  mCanvas.height = canvas.height;
+  let mctx = mCanvas.getContext("2d");
+  mctx.drawImage(mask,0,0,canvas.width,canvas.height);
+  let m = mctx.getImageData(0,0,canvas.width,canvas.height).data;
+
+  for(let i=0;i<data.length;i+=4){
+
+    let r=data[i],g=data[i+1],b=data[i+2];
+    let gray=(r+g+b)/3;
+
+    let maskVal = m[i];
+
+    // 🧠 REMOVE BACKGROUND
+    if(maskVal < 50){
+      data[i]=data[i+1]=data[i+2]=255;
+      continue;
+    }
+
+    // 🔥 STENCIL CORE
+    if(gray < 70){
+      gray = 0;
+    } else if(gray < 160){
+      gray = 255;
+    } else {
+      gray = 255;
+    }
+
+    data[i]=data[i+1]=data[i+2]=gray;
+  }
+
+  ctx.putImageData(imgData,0,0);
+}
+
+// ---------------- FACE MAP MODE ----------------
+function faceMap(){
+  let d = ctx.getImageData(0,0,canvas.width,canvas.height);
+  let data = d.data;
+
+  for(let i=0;i<data.length;i+=4){
+
+    let g=(data[i]+data[i+1]+data[i+2])/3;
+
+    // structure preservation (face logic style)
+    if(g<60) g=0;
+    else if(g<120) g=100;
+    else g=255;
+
+    data[i]=data[i+1]=data[i+2]=g;
+  }
+
+  ctx.putImageData(d,0,0);
+}
+
+// ---------------- SHADE LAYER ----------------
+function shadeLayer(){
+  let d=ctx.getImageData(0,0,canvas.width,canvas.height);
+  let data=d.data;
+
+  for(let i=0;i<data.length;i+=4){
+    let g=(data[i]+data[i+1]+data[i+2])/3;
+
+    // soft realism mapping
+    if(g<80) g=40;
+    else if(g<160) g=140;
+    else g=255;
+
+    data[i]=data[i+1]=data[i+2]=g;
+  }
+
+  ctx.putImageData(d,0,0);
+}
+
+// ---------------- THERMAL MODE ----------------
+function thermalMode(){
+  let d=ctx.getImageData(0,0,canvas.width,canvas.height);
+  let data=d.data;
+
+  for(let i=0;i<data.length;i+=4){
+
+    let g=(data[i]+data[i+1]+data[i+2])/3;
+
+    data[i]=data[i+1]=data[i+2]= g>140 ? 255 : 0;
+  }
+
+  ctx.putImageData(d,0,0);
+}
